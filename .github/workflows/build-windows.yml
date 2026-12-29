@@ -1,0 +1,109 @@
+name: Build Windows Beta (.NET 8 WPF)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'Windows/**'
+      - '.github/workflows/build-windows.yml'
+  workflow_dispatch:
+    inputs:
+      publish_prerelease:
+        description: 'Publish as GitHub Pre-release (Windows Beta)'
+        required: false
+        default: 'true'
+        type: boolean
+      release_tag:
+        description: 'Release tag name'
+        required: false
+        default: 'v1.2.0-win-beta.1'
+        type: string
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup .NET 8 SDK
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+
+      - name: Restore & Publish Single-File Self-Contained (win-x64)
+        shell: pwsh
+        run: |
+          dotnet publish Windows/CuktechControl.Windows/CuktechControl.Windows.csproj `
+            -c Release `
+            -r win-x64 `
+            --self-contained true `
+            -p:PublishSingleFile=true `
+            -p:IncludeNativeLibrariesForSelfExtract=true `
+            -p:EnableCompressionInSingleFile=true `
+            -o publish-win-x64
+
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $exeName = "CUKTECH-10-Ultra-1.2.0-beta.1-win-x64.exe"
+          $zipName = "CUKTECH-10-Ultra-1.2.0-beta.1-win-x64.zip"
+
+          Copy-Item "publish-win-x64/CUKTECH 10 Ultra.exe" "dist/$exeName"
+          Compress-Archive -Path "dist/$exeName" -DestinationPath "dist/$zipName" -Force
+
+          $exeHash = (Get-FileHash "dist/$exeName" -Algorithm SHA256).Hash.ToLower()
+          $zipHash = (Get-FileHash "dist/$zipName" -Algorithm SHA256).Hash.ToLower()
+          Write-Host "EXE SHA-256: $exeHash"
+          Write-Host "ZIP SHA-256: $zipHash"
+          "EXE_HASH=$exeHash" >> $env:GITHUB_ENV
+          "ZIP_HASH=$zipHash" >> $env:GITHUB_ENV
+
+      - name: Upload Windows Beta Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: CUKTECH-10-Ultra-Windows-Beta-win-x64
+          path: dist/*
+
+      - name: Publish Windows Beta Pre-release
+        if: github.event_name == 'push' || inputs.publish_prerelease == true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        shell: pwsh
+        run: |
+          $tag = if ("${{ inputs.release_tag }}" -ne "") { "${{ inputs.release_tag }}" } else { "v1.2.0-win-beta.1" }
+          $notes = @"
+          ## ⚡ CUKTECH 10 Ultra Control for Windows — $tag (Beta)
+
+          > **Lưu ý Beta**: Phiên bản Windows 10/11 (`.NET 8 WPF + WinRT Bluetooth LE`) hiện đang ở giai đoạn **Beta** — tự động biên dịch sạch trên `windows-latest`, chưa chứa bất kỳ dữ liệu hay thiết bị cá nhân nào.
+
+          ### ✨ Tính năng hỗ trợ
+          - **Quản lý nhiều củ sạc dạng Tab giống Finder** (`Ctrl+T`, `Ctrl+1–9`, `Ctrl+Tab` / `Ctrl+Shift+Tab`), hỗ trợ đa tài khoản Xiaomi / Mi Home.
+          - **WinRT Bluetooth LE bản địa** (`0xFE95` / `0x660E`, `MiBLE Standard Auth`, `AES-128-CCM`, `MIoT-BLE Spec v2`).
+          - **Giám sát thời gian thực**: Công suất (`W`), điện áp (`V`), dòng điện (`A`), dung lượng phiên (`mAh`, `Wh`), biểu đồ thời gian thực và xuất **CSV / Excel**.
+          - **Điều khiển đầy đủ**: Kịch bản (`AI Mode`, `Hybrid`, `Single`, `Dual`), sạc nhỏ giọt USB-A (4h), cổng & giao thức (`UFCS / PD / PPS / SCP`), tắt nguồn trễ, cài đặt màn hình TFT và khay hệ thống (System Tray).
+          - **Lấy BLE Token trực tiếp bằng mã QR Mi Home** ngay trong app.
+
+          ### 📦 Cách chạy
+          1. Tải **`CUKTECH-10-Ultra-1.2.0-beta.1-win-x64.exe`** (chạy trực tiếp, **không cần cài thêm .NET Runtime**).
+          2. Nếu Windows SmartScreen hiện cảnh báo (app chưa ký chứng chỉ EV), chọn **More info → Run anyway**.
+          3. **SHA-256**:
+             - ``CUKTECH-10-Ultra-1.2.0-beta.1-win-x64.exe``: ``$env:EXE_HASH``
+             - ``CUKTECH-10-Ultra-1.2.0-beta.1-win-x64.zip``: ``$env:ZIP_HASH``
+
+          ---
+          *Phát triển bởi [@THEVINH291](https://github.com/THEVINH291) & Antigravity (Google DeepMind).*
+          "@
+          $notes | Out-File -FilePath release-notes.md -Encoding utf8
+
+          gh release view $tag 2>$null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $tag dist/CUKTECH-10-Ultra-1.2.0-beta.1-win-x64.exe dist/CUKTECH-10-Ultra-1.2.0-beta.1-win-x64.zip --clobber
+            gh release edit $tag --title "CUKTECH 10 Ultra for Windows $tag (Beta)" --notes-file release-notes.md --prerelease
+          } else {
+            gh release create $tag dist/CUKTECH-10-Ultra-1.2.0-beta.1-win-x64.exe dist/CUKTECH-10-Ultra-1.2.0-beta.1-win-x64.zip `
+              --title "CUKTECH 10 Ultra for Windows $tag (Beta)" `
+              --notes-file release-notes.md `
+              --prerelease
+          }

@@ -6,9 +6,20 @@
 
 # Build outputs & packaged artifacts
 build/
+macOS/build/
 *.app/
 *.dmg
 *.icns
+*.exe
+*.zip
+
+# .NET / Visual Studio artifacts
+bin/
+obj/
+publish/
+*.user
+*.suo
+.vs/
 
 # Xcode / SwiftPM artifacts
 .build/

@@ -1,0 +1,680 @@
+<Window x:Class="CuktechControl.MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        Title="CUKTECH 10 Ultra Control · Windows Beta"
+        Width="1160" Height="780"
+        MinWidth="960" MinHeight="640"
+        Background="#0A101C"
+        Foreground="#F1F5F9"
+        WindowStartupLocation="CenterScreen"
+        PreviewKeyDown="Window_PreviewKeyDown"
+        Closing="Window_Closing">
+    <Grid>
+        <Grid.RowDefinitions>
+            <RowDefinition Height="44"/>
+            <RowDefinition Height="*"/>
+        </Grid.RowDefinitions>
+
+        <!-- TOP FINDER-STYLE TAB BAR -->
+        <Border Grid.Row="0" Background="#0D1526" BorderBrush="#22324D" BorderThickness="0,0,0,1" Padding="10,6">
+            <Grid>
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="Auto"/>
+                </Grid.ColumnDefinitions>
+
+                <ItemsControl Grid.Column="0" x:Name="TabsList">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <UniformGrid Rows="1"/>
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate>
+                            <Border x:Name="TabBorder" Margin="0,0,6,0" Padding="10,0" CornerRadius="8"
+                                    Background="#152136" BorderBrush="#293B57" BorderThickness="1"
+                                    Cursor="Hand" MouseLeftButtonDown="TabItem_Click">
+                                <Border.ContextMenu>
+                                    <ContextMenu>
+                                        <MenuItem Header="Kết nối / Connect" Click="TabMenuConnect_Click"/>
+                                        <MenuItem Header="Ngắt kết nối / Disconnect" Click="TabMenuDisconnect_Click"/>
+                                        <Separator/>
+                                        <MenuItem Header="Đóng tab / Close Tab" Click="TabMenuClose_Click"/>
+                                    </ContextMenu>
+                                </Border.ContextMenu>
+                                <Grid>
+                                    <Grid.ColumnDefinitions>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="*"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                        <ColumnDefinition Width="Auto"/>
+                                    </Grid.ColumnDefinitions>
+                                    <Ellipse Grid.Column="0" Width="8" Height="8" Margin="0,0,8,0" VerticalAlignment="Center"
+                                             Fill="{Binding StatusColorHex, Converter={StaticResource HexToBrush}}"/>
+                                    <TextBlock Grid.Column="1" Text="{Binding TabDisplayName}" FontSize="12.5" FontWeight="SemiBold"
+                                               VerticalAlignment="Center" TextTrimming="CharacterEllipsis" Foreground="#F1F5F9"/>
+                                    <Border Grid.Column="2" Background="#1E3A5F" CornerRadius="5" Padding="6,1" Margin="6,0,0,0"
+                                            VerticalAlignment="Center" Visibility="{Binding HasAccountBadge, Converter={StaticResource BoolToVis}}">
+                                        <TextBlock Text="{Binding AccountBadge}" FontSize="10.5" Foreground="#7DD3FC"/>
+                                    </Border>
+                                    <TextBlock Grid.Column="3" Text="{Binding TotalWattsDisplay}" FontSize="11.5" FontWeight="Bold"
+                                               Foreground="#38BDF8" VerticalAlignment="Center" Margin="8,0,6,0"
+                                               Visibility="{Binding IsConnected, Converter={StaticResource BoolToVis}}"/>
+                                    <Button Grid.Column="4" Content="×" Width="20" Height="20" FontSize="13" Padding="0"
+                                            Background="Transparent" Foreground="#94A3B8" BorderThickness="0" Cursor="Hand"
+                                            VerticalAlignment="Center" Click="CloseTabBtn_Click"/>
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+
+                <Button Grid.Column="1" x:Name="AddTabBtn" Content="+" Width="32" Height="30" FontSize="17" FontWeight="Bold"
+                        Style="{StaticResource SubtleButton}" Padding="0" Click="AddTabBtn_Click" ToolTip="Thêm củ sạc / Tab mới (Ctrl+T)">
+                    <Button.ContextMenu>
+                        <ContextMenu x:Name="AddTabMenu">
+                            <MenuItem x:Name="MenuAddQR" Header="Quét QR Mi Home (tài khoản mới)" Click="OpenQRLogin_Click"/>
+                            <MenuItem x:Name="MenuAddManual" Header="Thêm Token thủ công…" Click="OpenManualToken_Click"/>
+                            <Separator/>
+                            <MenuItem x:Name="MenuAddBlank" Header="Mở tab trống mới (Ctrl+T)" Click="OpenBlankTab_Click"/>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- MAIN BODY: SIDEBAR + CONTENT -->
+        <Grid Grid.Row="1">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="244"/>
+                <ColumnDefinition Width="*"/>
+            </Grid.ColumnDefinitions>
+
+            <!-- LEFT SIDEBAR -->
+            <Border Grid.Column="0" Background="#0E1728" BorderBrush="#22324D" BorderThickness="0,0,1,0" Padding="14">
+                <Grid>
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="Auto"/>
+                        <RowDefinition Height="Auto"/>
+                    </Grid.RowDefinitions>
+
+                    <!-- Brand Header + BETA Badge -->
+                    <StackPanel Grid.Row="0" Margin="2,2,0,18">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Border Width="34" Height="34" CornerRadius="10" Margin="0,0,10,0">
+                                <Border.Background>
+                                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
+                                        <GradientStop Color="#0EA5E9" Offset="0"/>
+                                        <GradientStop Color="#2563EB" Offset="1"/>
+                                    </LinearGradientBrush>
+                                </Border.Background>
+                                <TextBlock Text="⚡" FontSize="17" HorizontalAlignment="Center" VerticalAlignment="Center" Foreground="White"/>
+                            </Border>
+                            <StackPanel VerticalAlignment="Center">
+                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                    <TextBlock Text="CUKTECH 10 Ultra" FontSize="14" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                    <Border Background="#78350F" BorderBrush="#F59E0B" BorderThickness="1" CornerRadius="5" Padding="5,1" Margin="6,0,0,0" VerticalAlignment="Center">
+                                        <TextBlock Text="BETA" FontSize="9.5" FontWeight="Bold" Foreground="#FDE68A"/>
+                                    </Border>
+                                </StackPanel>
+                                <TextBlock Text="AD1204U · 120W GaN · WinRT" FontSize="10.5" Foreground="#94A3B8"/>
+                            </StackPanel>
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Navigation Items -->
+                    <StackPanel Grid.Row="1">
+                        <Button x:Name="NavOverviewBtn" Content="⚡  Tổng quan" HorizontalContentAlignment="Left" Style="{StaticResource SubtleButton}" Margin="0,0,0,6" Click="NavOverview_Click"/>
+                        <Button x:Name="NavPortsBtn" Content="🔌  Cổng &amp; Giao thức" HorizontalContentAlignment="Left" Style="{StaticResource SubtleButton}" Margin="0,0,0,6" Click="NavPorts_Click"/>
+                        <Button x:Name="NavDisplayBtn" Content="🖥️  Màn hình TFT" HorizontalContentAlignment="Left" Style="{StaticResource SubtleButton}" Margin="0,0,0,6" Click="NavDisplay_Click"/>
+                        <Button x:Name="NavBluetoothBtn" Content="📡  Kết nối BLE" HorizontalContentAlignment="Left" Style="{StaticResource SubtleButton}" Margin="0,0,0,6" Click="NavBluetooth_Click"/>
+                    </StackPanel>
+
+                    <!-- Language Switcher -->
+                    <StackPanel Grid.Row="2" Margin="0,0,0,12">
+                        <TextBlock x:Name="LangHeaderTxt" Text="Ngôn ngữ / Language" FontSize="11" Foreground="#94A3B8" Margin="2,0,0,4"/>
+                        <ComboBox x:Name="LanguageCombo" Height="30" FontSize="12" SelectionChanged="LanguageCombo_SelectionChanged">
+                            <ComboBoxItem Content="Theo hệ thống (System)" Tag="System"/>
+                            <ComboBoxItem Content="Tiếng Việt" Tag="Vietnamese"/>
+                            <ComboBoxItem Content="English" Tag="English"/>
+                        </ComboBox>
+                    </StackPanel>
+
+                    <!-- Live Footer Card -->
+                    <Border Grid.Row="3" Background="#132036" BorderBrush="#2A3E5E" BorderThickness="1" CornerRadius="12" Padding="12">
+                        <StackPanel>
+                            <Grid Margin="0,0,0,4">
+                                <TextBlock x:Name="FooterLiveLabel" Text="TRỰC TIẾP" FontSize="10.5" FontWeight="Bold" Foreground="#94A3B8"/>
+                                <Ellipse x:Name="FooterDot" Width="8" Height="8" HorizontalAlignment="Right" Fill="#64748B"/>
+                            </Grid>
+                            <Grid Margin="0,0,0,6">
+                                <TextBlock x:Name="FooterWattsTxt" Text="0.0 W" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                <TextBlock x:Name="FooterPortsTxt" Text="0/4" FontSize="12" Foreground="#38BDF8" HorizontalAlignment="Right" VerticalAlignment="Bottom"/>
+                            </Grid>
+                            <ProgressBar x:Name="FooterPowerBar" Height="5" Maximum="100" Value="0" Foreground="#38BDF8" Background="#1E293B" BorderThickness="0" Margin="0,0,0,10"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="6"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <Button Grid.Column="0" x:Name="FooterToggleAllBtn" Content="Ngắt tất cả" Style="{StaticResource SubtleButton}" Padding="8,6" FontSize="11.5" Click="ToggleAllPorts_Click"/>
+                                <Button Grid.Column="2" Content="↻" Width="32" Style="{StaticResource SubtleButton}" Padding="0" Click="ManualRefresh_Click" ToolTip="Làm mới"/>
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </Grid>
+            </Border>
+
+            <!-- RIGHT CONTENT AREA -->
+            <Grid Grid.Column="1" Margin="20,16,20,16">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"/>
+                    <RowDefinition Height="*"/>
+                </Grid.RowDefinitions>
+
+                <!-- Top Header Bar for Active Tab -->
+                <Grid Grid.Row="0" Margin="0,0,0,14">
+                    <Grid.ColumnDefinitions>
+                        <ColumnDefinition Width="*"/>
+                        <ColumnDefinition Width="Auto"/>
+                    </Grid.ColumnDefinitions>
+                    <StackPanel Grid.Column="0">
+                        <TextBlock x:Name="PageTitleTxt" Text="Tổng quan" FontSize="22" FontWeight="Bold" Foreground="#F8FAFC"/>
+                        <TextBlock x:Name="PageSubtitleTxt" Text="CUKTECH 10 Ultra · Windows Beta (v1.2.0-beta.1)" FontSize="12" Foreground="#94A3B8"/>
+                    </StackPanel>
+                    <StackPanel Grid.Column="1" Orientation="Horizontal" VerticalAlignment="Center">
+                        <Border x:Name="StatusPill" Background="#152238" BorderBrush="#2A3E5E" BorderThickness="1" CornerRadius="14" Padding="12,5" Margin="0,0,8,0">
+                            <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                <Ellipse x:Name="HeaderStatusDot" Width="8" Height="8" Fill="#64748B" Margin="0,0,8,0"/>
+                                <TextBlock x:Name="HeaderStatusTxt" Text="Chưa kết nối" FontSize="12" FontWeight="SemiBold" Foreground="#E2E8F0"/>
+                            </StackPanel>
+                        </Border>
+                        <Button x:Name="HeaderConnectBtn" Content="Kết nối" Style="{StaticResource PrimaryButton}" Click="HeaderConnectBtn_Click"/>
+                    </StackPanel>
+                </Grid>
+
+                <!-- SECTION 1: OVERVIEW -->
+                <ScrollViewer Grid.Row="1" x:Name="OverviewPanel" VerticalScrollBarVisibility="Auto">
+                    <StackPanel Margin="0,0,6,12">
+                        <!-- Recording & CSV Toolbar -->
+                        <Border Style="{StaticResource GlassCard}" Padding="12" Margin="0,0,0,12">
+                            <Grid>
+                                <StackPanel Orientation="Horizontal">
+                                    <Button x:Name="RecordBtn" Content="● Ghi phiên đo" Style="{StaticResource PrimaryButton}" Click="RecordBtn_Click" Margin="0,0,8,0"/>
+                                    <Button x:Name="ExportCsvBtn" Content="Xuất CSV / Excel" Style="{StaticResource SubtleButton}" Click="ExportCsvBtn_Click" Margin="0,0,8,0"/>
+                                    <Button x:Name="ResetSessionBtn" Content="Đặt lại phiên" Style="{StaticResource SubtleButton}" Click="ResetSessionBtn_Click"/>
+                                </StackPanel>
+                                <TextBlock x:Name="SessionSummaryTxt" Text="Phiên: 0.0 mAh · 0.00 Wh" HorizontalAlignment="Right" VerticalAlignment="Center" FontSize="12.5" FontWeight="SemiBold" Foreground="#94A3B8"/>
+                            </Grid>
+                        </Border>
+
+                        <!-- 4 KPI Cards -->
+                        <UniformGrid Columns="4" Margin="0,0,0,12">
+                            <Border Style="{StaticResource GlassCard}" Margin="0,0,8,0">
+                                <StackPanel>
+                                    <TextBlock x:Name="Kpi1Title" Text="Tổng công suất" FontSize="11.5" Foreground="#94A3B8"/>
+                                    <TextBlock x:Name="KpiTotalWatts" Text="0.0 W" FontSize="24" FontWeight="Bold" Foreground="#FBBF24" Margin="0,4,0,4"/>
+                                    <TextBlock x:Name="KpiPeakSub" Text="Đỉnh: 0.0 W / 120 W" FontSize="11" Foreground="#94A3B8"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource GlassCard}" Margin="4,0,4,0">
+                                <StackPanel>
+                                    <TextBlock x:Name="Kpi2Title" Text="Điện áp &amp; Dòng điện" FontSize="11.5" Foreground="#94A3B8"/>
+                                    <TextBlock x:Name="KpiVoltTxt" Text="0.00 V" FontSize="24" FontWeight="Bold" Foreground="#38BDF8" Margin="0,4,0,4"/>
+                                    <TextBlock x:Name="KpiCurrentSub" Text="Tổng dòng: 0.00 A · 0/4 cổng" FontSize="11" Foreground="#94A3B8"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource GlassCard}" Margin="4,0,4,0">
+                                <StackPanel>
+                                    <TextBlock x:Name="Kpi3Title" Text="Phiên đo tích lũy" FontSize="11.5" Foreground="#94A3B8"/>
+                                    <TextBlock x:Name="KpiWhTxt" Text="0.00 Wh" FontSize="24" FontWeight="Bold" Foreground="#34D399" Margin="0,4,0,4"/>
+                                    <TextBlock x:Name="KpiMahSub" Text="0.0 mAh · 0 mẫu" FontSize="11" Foreground="#94A3B8"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource GlassCard}" Margin="8,0,0,0">
+                                <StackPanel>
+                                    <TextBlock x:Name="Kpi4Title" Text="Thiết bị &amp; Firmware" FontSize="11.5" Foreground="#94A3B8"/>
+                                    <TextBlock x:Name="KpiFwTxt" Text="—" FontSize="20" FontWeight="Bold" Foreground="#E2E8F0" Margin="0,6,0,6" TextTrimming="CharacterEllipsis"/>
+                                    <TextBlock x:Name="KpiMacSub" Text="MAC: —" FontSize="11" FontFamily="Consolas" Foreground="#94A3B8"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+
+                        <!-- Scenarios + USB-A Trickle -->
+                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/>
+                                    <ColumnDefinition Width="Auto"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel Grid.Column="0">
+                                    <TextBlock x:Name="ScenariosHeaderTxt" Text="Kịch bản" FontSize="13.5" FontWeight="Bold" Margin="0,0,0,10"/>
+                                    <StackPanel Orientation="Horizontal">
+                                        <Button x:Name="SceneAiBtn" Content="AI Mode" Width="96" Style="{StaticResource SubtleButton}" Margin="0,0,8,0" Click="SceneMode_Click" Tag="1"/>
+                                        <Button x:Name="SceneHybridBtn" Content="Hybrid" Width="96" Style="{StaticResource SubtleButton}" Margin="0,0,8,0" Click="SceneMode_Click" Tag="2"/>
+                                        <Button x:Name="SceneSingleBtn" Content="Single" Width="96" Style="{StaticResource SubtleButton}" Margin="0,0,8,0" Click="SceneMode_Click" Tag="3"/>
+                                        <Button x:Name="SceneDualBtn" Content="Dual" Width="96" Style="{StaticResource SubtleButton}" Click="SceneMode_Click" Tag="4"/>
+                                    </StackPanel>
+                                </StackPanel>
+                                <Border Grid.Column="1" Background="#101B2E" BorderBrush="#263954" BorderThickness="1" CornerRadius="10" Padding="14,10" VerticalAlignment="Center">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <StackPanel Margin="0,0,14,0">
+                                            <TextBlock x:Name="TrickleTitleTxt" Text="Sạc nhỏ giọt USB-A" FontSize="12.5" FontWeight="SemiBold"/>
+                                            <TextBlock x:Name="TrickleSubTxt" Text="USB-A bật trong 4 giờ" FontSize="11" Foreground="#94A3B8"/>
+                                        </StackPanel>
+                                        <CheckBox x:Name="UsbATrickleToggle" Style="{StaticResource ToggleSwitch}" Click="UsbATrickleToggle_Click"/>
+                                    </StackPanel>
+                                </Border>
+                            </Grid>
+                        </Border>
+
+                        <!-- 4 Live Port Telemetry Cards -->
+                        <TextBlock x:Name="PortsLiveHeaderTxt" Text="Chi tiết từng cổng &amp; Giao thức sạc" FontSize="13.5" FontWeight="Bold" Margin="2,0,0,8"/>
+                        <ItemsControl x:Name="OverviewPortsList" Margin="0,0,0,12">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <UniformGrid Columns="4"/>
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <Border Style="{StaticResource GlassCard}" Margin="4,0,4,0" Padding="14">
+                                        <StackPanel>
+                                            <Grid Margin="0,0,0,8">
+                                                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                                    <Ellipse Width="8" Height="8" Fill="{Binding AccentHex, Converter={StaticResource HexToBrush}}" Margin="0,0,6,0"/>
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="13" FontWeight="Bold"/>
+                                                </StackPanel>
+                                                <Border Background="#182C47" CornerRadius="6" Padding="7,2" HorizontalAlignment="Right">
+                                                    <TextBlock Text="{Binding ProtocolBadge}" FontSize="10.5" FontWeight="SemiBold" Foreground="#7DD3FC"/>
+                                                </Border>
+                                            </Grid>
+                                            <TextBlock Text="{Binding WattsDisplay}" FontSize="24" FontWeight="Bold" Foreground="#F8FAFC" Margin="0,0,0,6"/>
+                                            <UniformGrid Columns="2" Margin="0,0,0,6">
+                                                <StackPanel>
+                                                    <TextBlock Text="V" FontSize="10" Foreground="#64748B"/>
+                                                    <TextBlock Text="{Binding VoltageDisplay}" FontSize="12.5" FontWeight="SemiBold" Foreground="#CBD5E1"/>
+                                                </StackPanel>
+                                                <StackPanel>
+                                                    <TextBlock Text="A" FontSize="10" Foreground="#64748B"/>
+                                                    <TextBlock Text="{Binding CurrentDisplay}" FontSize="12.5" FontWeight="SemiBold" Foreground="#CBD5E1"/>
+                                                </StackPanel>
+                                            </UniformGrid>
+                                            <TextBlock Text="{Binding EnergyDisplay}" FontSize="11" Foreground="#94A3B8" Margin="0,0,0,10"/>
+                                            <Grid>
+                                                <Button Content="Reset PD" Style="{StaticResource SubtleButton}" Padding="8,4" FontSize="11" HorizontalAlignment="Left" Click="ResetPortBtn_Click" Tag="{Binding Id}"/>
+                                                <CheckBox Style="{StaticResource ToggleSwitch}" IsChecked="{Binding IsEnabled, Mode=OneWay}" HorizontalAlignment="Right" Click="PortPowerToggle_Click" Tag="{Binding Id}"/>
+                                            </Grid>
+                                        </StackPanel>
+                                    </Border>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+
+                        <!-- Real-time Charts -->
+                        <Grid Margin="2,0,0,8">
+                            <TextBlock x:Name="ChartsHeaderTxt" Text="Biểu đồ thời gian thực" FontSize="13.5" FontWeight="Bold" VerticalAlignment="Center"/>
+                            <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                <Button x:Name="Win1mBtn" Content="1 phút" Style="{StaticResource SubtleButton}" Padding="10,4" FontSize="11.5" Margin="0,0,6,0" Click="ChartWindow_Click" Tag="OneMinute"/>
+                                <Button x:Name="Win5mBtn" Content="5 phút" Style="{StaticResource PrimaryButton}" Padding="10,4" FontSize="11.5" Margin="0,0,6,0" Click="ChartWindow_Click" Tag="FiveMinutes"/>
+                                <Button x:Name="WinAllBtn" Content="Tất cả" Style="{StaticResource SubtleButton}" Padding="10,4" FontSize="11.5" Click="ChartWindow_Click" Tag="All"/>
+                            </StackPanel>
+                        </Grid>
+                        <UniformGrid Columns="2">
+                            <Border Style="{StaticResource GlassCard}" Margin="0,0,6,0">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,8">
+                                        <TextBlock x:Name="ChartPowerTitleTxt" Text="Công suất tổng (W)" FontSize="12.5" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="ChartPowerBadge" Text="0.0 W" FontSize="12" FontWeight="Bold" Foreground="#FBBF24" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Canvas x:Name="PowerChartCanvas" Height="160" Background="#0B1322" ClipToBounds="True" SizeChanged="ChartCanvas_SizeChanged"/>
+                                </StackPanel>
+                            </Border>
+                            <Border Style="{StaticResource GlassCard}" Margin="6,0,0,0">
+                                <StackPanel>
+                                    <Grid Margin="0,0,0,8">
+                                        <TextBlock x:Name="ChartVoltTitleTxt" Text="Điện áp (V) &amp; Dòng điện (A)" FontSize="12.5" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="ChartVoltBadge" Text="0.00V · 0.00A" FontSize="12" FontWeight="Bold" Foreground="#38BDF8" HorizontalAlignment="Right"/>
+                                    </Grid>
+                                    <Canvas x:Name="VoltAmpChartCanvas" Height="160" Background="#0B1322" ClipToBounds="True" SizeChanged="ChartCanvas_SizeChanged"/>
+                                </StackPanel>
+                            </Border>
+                        </UniformGrid>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- SECTION 2: PORTS & PROTOCOLS (2x2 Mi Home layout) -->
+                <ScrollViewer Grid.Row="1" x:Name="PortsPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <UniformGrid Columns="2" Margin="0,0,6,12">
+                        <!-- C1 -->
+                        <Border Style="{StaticResource GlassCard}" Margin="0,0,8,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,12">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="USB-C 1" FontSize="16" FontWeight="Bold" Foreground="#38BDF8"/>
+                                        <TextBlock x:Name="PortC1LiveTxt" Text=" · 0.0 W" FontSize="13" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="PortC1PowerToggle" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="PortPowerToggle_Click" Tag="C1"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,10">
+                                    <TextBlock Text="Tắt nguồn trễ (PIID 8)" VerticalAlignment="Center" FontSize="13"/>
+                                    <CheckBox x:Name="PortC1DelayToggle" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="PortDelayToggle_Click" Tag="C1"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,14">
+                                    <TextBlock Text="Thời gian tắt (PIID 9)" VerticalAlignment="Center" FontSize="13"/>
+                                    <ComboBox x:Name="PortC1TimerCombo" Width="130" HorizontalAlignment="Right" SelectionChanged="PortTimerCombo_Changed" Tag="C1"/>
+                                </Grid>
+                                <Separator Background="#23344F" Margin="0,0,0,10"/>
+                                <TextBlock Text="Chuẩn sạc xả (PIID 21)" FontSize="11.5" Foreground="#94A3B8" Margin="0,0,0,8"/>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="UFCS" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"/>
+                                    <CheckBox x:Name="ProtoC1Ufcs" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="ProtoSwitch_Click"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="PD" FontSize="13" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Tắt PD cũng sẽ tắt PPS" FontSize="11" Foreground="#64748B"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ProtoC1Pd" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="ProtoSwitch_Click"/>
+                                </Grid>
+                                <Grid>
+                                    <TextBlock Text="PPS" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"/>
+                                    <CheckBox x:Name="ProtoC1Pps" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="ProtoSwitch_Click"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- C2 -->
+                        <Border Style="{StaticResource GlassCard}" Margin="8,0,0,12">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,12">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="USB-C 2" FontSize="16" FontWeight="Bold" Foreground="#34D399"/>
+                                        <TextBlock x:Name="PortC2LiveTxt" Text=" · 0.0 W" FontSize="13" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="PortC2PowerToggle" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="PortPowerToggle_Click" Tag="C2"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,10">
+                                    <TextBlock Text="Tắt nguồn trễ (PIID 8)" VerticalAlignment="Center" FontSize="13"/>
+                                    <CheckBox x:Name="PortC2DelayToggle" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="PortDelayToggle_Click" Tag="C2"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,14">
+                                    <TextBlock Text="Thời gian tắt (PIID 10)" VerticalAlignment="Center" FontSize="13"/>
+                                    <ComboBox x:Name="PortC2TimerCombo" Width="130" HorizontalAlignment="Right" SelectionChanged="PortTimerCombo_Changed" Tag="C2"/>
+                                </Grid>
+                                <Separator Background="#23344F" Margin="0,0,0,10"/>
+                                <TextBlock Text="Chuẩn sạc xả (PIID 21)" FontSize="11.5" Foreground="#94A3B8" Margin="0,0,0,8"/>
+                                <Grid Margin="0,0,0,8">
+                                    <TextBlock Text="UFCS" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"/>
+                                    <CheckBox x:Name="ProtoC2Ufcs" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="ProtoSwitch_Click"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="PD" FontSize="13" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Tắt PD cũng sẽ tắt PPS" FontSize="11" Foreground="#64748B"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ProtoC2Pd" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="ProtoSwitch_Click"/>
+                                </Grid>
+                                <Grid>
+                                    <TextBlock Text="PPS" VerticalAlignment="Center" FontSize="13" FontWeight="SemiBold"/>
+                                    <CheckBox x:Name="ProtoC2Pps" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="ProtoSwitch_Click"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- C3 -->
+                        <Border Style="{StaticResource GlassCard}" Margin="0,0,8,0">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,12">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="USB-C 3" FontSize="16" FontWeight="Bold" Foreground="#818CF8"/>
+                                        <TextBlock x:Name="PortC3LiveTxt" Text=" · 0.0 W" FontSize="13" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="PortC3PowerToggle" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="PortPowerToggle_Click" Tag="C3"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,10">
+                                    <TextBlock Text="Tắt nguồn trễ (PIID 8)" VerticalAlignment="Center" FontSize="13"/>
+                                    <CheckBox x:Name="PortC3DelayToggle" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="PortDelayToggle_Click" Tag="C3"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,14">
+                                    <TextBlock Text="Thời gian tắt (PIID 11)" VerticalAlignment="Center" FontSize="13"/>
+                                    <ComboBox x:Name="PortC3TimerCombo" Width="130" HorizontalAlignment="Right" SelectionChanged="PortTimerCombo_Changed" Tag="C3"/>
+                                </Grid>
+                                <Separator Background="#23344F" Margin="0,0,0,10"/>
+                                <TextBlock Text="Chuẩn sạc xả (PIID 21)" FontSize="11.5" Foreground="#94A3B8" Margin="0,0,0,8"/>
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="UFCS" FontSize="13" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Có hiệu lực sau khi cắm lại" FontSize="11" Foreground="#64748B"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ProtoC3Ufcs" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="ProtoSwitch_Click"/>
+                                </Grid>
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="SCP" FontSize="13" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Có hiệu lực sau khi cắm lại" FontSize="11" Foreground="#64748B"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ProtoC3Scp" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="ProtoSwitch_Click"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <!-- USB-A -->
+                        <Border Style="{StaticResource GlassCard}" Margin="8,0,0,0">
+                            <StackPanel>
+                                <Grid Margin="0,0,0,12">
+                                    <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                                        <TextBlock Text="USB-A" FontSize="16" FontWeight="Bold" Foreground="#FBBF24"/>
+                                        <TextBlock x:Name="PortALiveTxt" Text=" · 0.0 W" FontSize="13" Foreground="#94A3B8" VerticalAlignment="Center"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="PortAPowerToggle" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="PortPowerToggle_Click" Tag="UsbA"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,10">
+                                    <TextBlock Text="Tắt nguồn trễ (PIID 8)" VerticalAlignment="Center" FontSize="13"/>
+                                    <CheckBox x:Name="PortADelayToggle" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="PortDelayToggle_Click" Tag="UsbA"/>
+                                </Grid>
+                                <Grid Margin="0,0,0,14">
+                                    <TextBlock Text="Thời gian tắt (PIID 12)" VerticalAlignment="Center" FontSize="13"/>
+                                    <ComboBox x:Name="PortATimerCombo" Width="130" HorizontalAlignment="Right" SelectionChanged="PortTimerCombo_Changed" Tag="UsbA"/>
+                                </Grid>
+                                <Separator Background="#23344F" Margin="0,0,0,10"/>
+                                <TextBlock Text="Chuẩn sạc xả (PIID 21)" FontSize="11.5" Foreground="#94A3B8" Margin="0,0,0,8"/>
+                                <Grid Margin="0,0,0,8">
+                                    <StackPanel>
+                                        <TextBlock Text="UFCS" FontSize="13" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Có hiệu lực sau khi cắm lại" FontSize="11" Foreground="#64748B"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ProtoAUfcs" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="ProtoSwitch_Click"/>
+                                </Grid>
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock Text="SCP" FontSize="13" FontWeight="SemiBold"/>
+                                        <TextBlock Text="Có hiệu lực sau khi cắm lại" FontSize="11" Foreground="#64748B"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ProtoAScp" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="ProtoSwitch_Click"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+                    </UniformGrid>
+                </ScrollViewer>
+
+                <!-- SECTION 3: TFT DISPLAY SETTINGS -->
+                <ScrollViewer Grid.Row="1" x:Name="DisplayPanel" Visibility="Collapsed" VerticalScrollBarVisibility="Auto">
+                    <StackPanel MaxWidth="760" HorizontalAlignment="Left" Margin="0,0,6,12">
+                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                            <StackPanel>
+                                <TextBlock x:Name="ScreenCardTitle" Text="Cài đặt màn hình" FontSize="15" FontWeight="Bold" Margin="0,0,0,14"/>
+                                <Grid Margin="0,0,0,14">
+                                    <TextBlock x:Name="ScreenOnTimeLbl" Text="Thời gian sáng màn hình" FontSize="13.5" VerticalAlignment="Center"/>
+                                    <ComboBox x:Name="ScreenTimeoutCombo" Width="160" HorizontalAlignment="Right" SelectionChanged="ScreenTimeoutCombo_Changed"/>
+                                </Grid>
+                                <Separator Background="#23344F" Margin="0,0,0,14"/>
+                                <Grid Margin="0,0,0,14">
+                                    <StackPanel>
+                                        <TextBlock x:Name="AutoScreenOffLbl" Text="Tự động tắt màn hình" FontSize="13.5" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="AutoScreenOffSubLbl" Text="Màn hình sẽ tắt sau 5 phút không hoạt động" FontSize="11.5" Foreground="#94A3B8"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ScreenAutoOffToggle" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="ScreenAutoOff_Click"/>
+                                </Grid>
+                                <Separator Background="#23344F" Margin="0,0,0,14"/>
+                                <Grid>
+                                    <StackPanel>
+                                        <TextBlock x:Name="ScreenLockLbl" Text="Khóa màn hình" FontSize="13.5" FontWeight="SemiBold"/>
+                                        <TextBlock x:Name="ScreenLockSubLbl" Text="Khóa xoay màn hình" FontSize="11.5" Foreground="#94A3B8"/>
+                                    </StackPanel>
+                                    <CheckBox x:Name="ScreenLockToggle" Style="{StaticResource ToggleSwitch}" HorizontalAlignment="Right" Click="ScreenLock_Click"/>
+                                </Grid>
+                            </StackPanel>
+                        </Border>
+
+                        <Border Style="{StaticResource GlassCard}" Margin="0,0,0,12">
+                            <Grid>
+                                <TextBlock x:Name="TftLangLbl" Text="Ngôn ngữ màn hình TFT (PIID 13)" FontSize="13.5" FontWeight="SemiBold" VerticalAlignment="Center"/>
+                                <StackPanel Orientation="Horizontal" HorizontalAlignment="Right">
+                                    <Button x:Name="TftLangEnBtn" Content="English" Width="90" Style="{StaticResource SubtleButton}" Margin="0,0,8,0" Click="TftLang_Click" Tag="0"/>
+                                    <Button x:Name="TftLangZhBtn" Content="中文" Width="90" Style="{StaticResource SubtleButton}" Click="TftLang_Click" Tag="1"/>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Border Style="{StaticResource GlassCard}">
+                            <Grid>
+                                <StackPanel>
+                                    <TextBlock x:Name="FactoryResetLbl" Text="Khôi phục cài đặt mặc định" FontSize="13.5" FontWeight="SemiBold"/>
+                                    <TextBlock Text="Gửi lệnh MIoT Action 2.1 để đặt lại toàn bộ cấu hình trên củ sạc." FontSize="11.5" Foreground="#94A3B8"/>
+                                </StackPanel>
+                                <Button x:Name="FactoryResetBtn" Content="Khôi phục mặc định" Style="{StaticResource SubtleButton}" Foreground="#FCA5A5" HorizontalAlignment="Right" Click="FactoryResetBtn_Click"/>
+                            </Grid>
+                        </Border>
+                    </StackPanel>
+                </ScrollViewer>
+
+                <!-- SECTION 4: BLE CONNECTION & MULTI-ACCOUNT MANAGER -->
+                <Grid Grid.Row="1" x:Name="BluetoothPanel" Visibility="Collapsed">
+                    <Grid.RowDefinitions>
+                        <RowDefinition Height="*"/>
+                        <RowDefinition Height="190"/>
+                    </Grid.RowDefinitions>
+
+                    <Grid Grid.Row="0" Margin="0,0,0,12">
+                        <Grid.ColumnDefinitions>
+                            <ColumnDefinition Width="*"/>
+                            <ColumnDefinition Width="12"/>
+                            <ColumnDefinition Width="*"/>
+                        </Grid.ColumnDefinitions>
+
+                        <!-- Left: WinRT BLE Scanner -->
+                        <Border Grid.Column="0" Style="{StaticResource GlassCard}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <Grid Grid.Row="0" Margin="0,0,0,12">
+                                    <StackPanel>
+                                        <TextBlock x:Name="ScannerTitleTxt" Text="Quét Bluetooth LE (WinRT · 0xFE95)" FontSize="14" FontWeight="Bold"/>
+                                        <TextBlock Text="Tự nhận diện CUKTECH 10 Ultra (Product ID 0x660E)" FontSize="11" Foreground="#94A3B8"/>
+                                    </StackPanel>
+                                    <Button x:Name="ScanBtn" Content="Quét thiết bị" Style="{StaticResource PrimaryButton}" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ScanBtn_Click"/>
+                                </Grid>
+
+                                <ListBox Grid.Row="1" x:Name="DiscoveredList" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#101B2E" BorderBrush="#263954" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,8">
+                                                <Grid>
+                                                    <StackPanel>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                                            <Border Background="#164E63" CornerRadius="5" Padding="6,1" Margin="8,0,0,0" Visibility="{Binding ProductIdHex, Converter={StaticResource StrToVis}}">
+                                                                <TextBlock Text="{Binding ProductIdHex}" FontSize="10" Foreground="#67E8F9"/>
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock FontSize="11" Foreground="#94A3B8" Margin="0,3,0,0" FontFamily="Consolas">
+                                                            <Run Text="MAC: "/><Run Text="{Binding MacAddress, Mode=OneWay}"/><Run Text=" · "/><Run Text="{Binding RssiDisplay, Mode=OneWay}"/>
+                                                        </TextBlock>
+                                                        <TextBlock Text="{Binding MatchedProfileName}" FontSize="11" Foreground="#34D399" Visibility="{Binding MatchedProfileName, Converter={StaticResource StrToVis}}"/>
+                                                    </StackPanel>
+                                                    <Button Content="Kết nối" Style="{StaticResource PrimaryButton}" Padding="10,5" FontSize="11.5" HorizontalAlignment="Right" VerticalAlignment="Center" Click="ConnectDiscovered_Click"/>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </Border>
+
+                        <!-- Right: Saved Multi-Account Chargers & Tokens -->
+                        <Border Grid.Column="2" Style="{StaticResource GlassCard}">
+                            <Grid>
+                                <Grid.RowDefinitions>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="Auto"/>
+                                    <RowDefinition Height="*"/>
+                                </Grid.RowDefinitions>
+                                <TextBlock Grid.Row="0" x:Name="SavedTitleTxt" Text="Củ sạc &amp; BLE Token đã lưu (đa tài khoản)" FontSize="14" FontWeight="Bold" Margin="0,0,0,10"/>
+                                <StackPanel Grid.Row="1" Orientation="Horizontal" Margin="0,0,0,12">
+                                    <Button Content="📷 Quét QR Mi Home" Style="{StaticResource PrimaryButton}" Background="#0D9488" Margin="0,0,8,0" Click="OpenQRLogin_Click"/>
+                                    <Button Content="+ Thêm Token thủ công" Style="{StaticResource SubtleButton}" Click="OpenManualToken_Click"/>
+                                </StackPanel>
+
+                                <ListBox Grid.Row="2" x:Name="SavedProfilesList" Background="Transparent" BorderThickness="0" HorizontalContentAlignment="Stretch">
+                                    <ListBox.ItemTemplate>
+                                        <DataTemplate>
+                                            <Border Background="#101B2E" BorderBrush="#263954" BorderThickness="1" CornerRadius="10" Padding="10" Margin="0,0,0,8">
+                                                <Grid>
+                                                    <StackPanel>
+                                                        <StackPanel Orientation="Horizontal">
+                                                            <TextBlock Text="{Binding Name}" FontSize="13" FontWeight="Bold" Foreground="#F8FAFC"/>
+                                                            <Border Background="#1E3A5F" CornerRadius="5" Padding="6,1" Margin="8,0,0,0" Visibility="{Binding AccountLabel, Converter={StaticResource StrToVis}}">
+                                                                <TextBlock Text="{Binding AccountLabel}" FontSize="10" Foreground="#7DD3FC"/>
+                                                            </Border>
+                                                        </StackPanel>
+                                                        <TextBlock FontSize="11" Foreground="#94A3B8" Margin="0,3,0,0" FontFamily="Consolas">
+                                                            <Run Text="{Binding NormalizedMac, Mode=OneWay}"/><Run Text=" · Token: "/><Run Text="{Binding MaskedToken, Mode=OneWay}"/>
+                                                        </TextBlock>
+                                                    </StackPanel>
+                                                    <StackPanel Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center">
+                                                        <Button Content="Mở / Kết nối" Style="{StaticResource PrimaryButton}" Padding="9,4" FontSize="11" Margin="0,0,6,0" Click="ConnectProfileBtn_Click"/>
+                                                        <Button Content="✎" Style="{StaticResource SubtleButton}" Padding="7,4" FontSize="11" Margin="0,0,6,0" Click="EditProfileBtn_Click" ToolTip="Sửa"/>
+                                                        <Button Content="🗑" Style="{StaticResource SubtleButton}" Padding="7,4" FontSize="11" Foreground="#FCA5A5" Click="DeleteProfileBtn_Click" ToolTip="Xóa"/>
+                                                    </StackPanel>
+                                                </Grid>
+                                            </Border>
+                                        </DataTemplate>
+                                    </ListBox.ItemTemplate>
+                                </ListBox>
+                            </Grid>
+                        </Border>
+                    </Grid>
+
+                    <!-- Bottom Protocol Logs -->
+                    <Border Grid.Row="1" Style="{StaticResource GlassCard}" Padding="12">
+                        <Grid>
+                            <Grid.RowDefinitions>
+                                <RowDefinition Height="Auto"/>
+                                <RowDefinition Height="*"/>
+                            </Grid.RowDefinitions>
+                            <Grid Grid.Row="0" Margin="0,0,0,6">
+                                <TextBlock x:Name="LogsTitleTxt" Text="Nhật ký giao thức BLE / MIoT" FontSize="12.5" FontWeight="Bold"/>
+                                <Button Content="Xóa nhật ký" Style="{StaticResource SubtleButton}" Padding="8,3" FontSize="11" HorizontalAlignment="Right" Click="ClearLogs_Click"/>
+                            </Grid>
+                            <ListBox Grid.Row="1" x:Name="LogsList" Background="#09101C" BorderBrush="#1E2D45" BorderThickness="1"
+                                     FontFamily="Consolas" FontSize="11.5" Foreground="#CBD5E1">
+                                <ListBox.ItemTemplate>
+                                    <DataTemplate>
+                                        <TextBlock Text="{Binding Formatted}" Foreground="#CBD5E1"/>
+                                    </DataTemplate>
+                                </ListBox.ItemTemplate>
+                            </ListBox>
+                        </Grid>
+                    </Border>
+                </Grid>
+            </Grid>
+        </Grid>
+    </Grid>
+</Window>
